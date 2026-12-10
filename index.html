@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenPort — Автоматический проброс портов</title>
+<style>
+  :root {
+    --bg: #040711;
+    --glass: rgba(15, 23, 42, 0.55);
+    --border: rgba(255, 255, 255, 0.16);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --glow: rgba(56, 189, 248, 0.55);
+    --lava1: #0284c7;
+    --lava2: #7c3aed;
+    --lava3: #06b6d4;
+    --rain: rgba(56, 189, 248, 0.6);
+    --card: rgba(10, 15, 30, 0.72);
+  }
+  [data-theme="emerald"] {
+    --bg: #030c09;
+    --glass: rgba(8, 26, 20, 0.58);
+    --border: rgba(52, 211, 153, 0.25);
+    --text: #ecfdf5;
+    --muted: #6ee7b7;
+    --accent: #10b981;
+    --glow: rgba(16, 185, 129, 0.55);
+    --lava1: #059669;
+    --lava2: #0d9488;
+    --lava3: #22c55e;
+    --rain: rgba(16, 185, 129, 0.6);
+    --card: rgba(5, 18, 14, 0.75);
+  }
+  [data-theme="sunset"] {
+    --bg: #110511;
+    --glass: rgba(30, 10, 28, 0.58);
+    --border: rgba(244, 114, 182, 0.25);
+    --text: #fdf2f8;
+    --muted: #f9a8d4;
+    --accent: #f43f5e;
+    --glow: rgba(244, 63, 94, 0.55);
+    --lava1: #e11d48;
+    --lava2: #ea580c;
+    --lava3: #9333ea;
+    --rain: rgba(244, 114, 182, 0.55);
+    --card: rgba(22, 7, 20, 0.75);
+  }
+  [data-theme="frost"] {
+    --bg: #dbeafe;
+    --glass: rgba(255, 255, 255, 0.68);
+    --border: rgba(255, 255, 255, 0.95);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --glow: rgba(2, 132, 199, 0.4);
+    --lava1: #38bdf8;
+    --lava2: #a855f7;
+    --lava3: #34d399;
+    --rain: rgba(2, 132, 199, 0.6);
+    --card: rgba(255, 255, 255, 0.85);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; transition: 0.4s; }
+  .lava-bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; filter: url(#goo) blur(18px); opacity: 0.9; }
+  .blob { position: absolute; border-radius: 50%; transition: background 0.5s; }
+  .b1 { width: 350px; height: 350px; background: var(--lava1); top: 6%; left: 14%; animation: m1 14s infinite alternate ease-in-out; }
+  .b2 { width: 410px; height: 410px; background: var(--lava2); top: 38%; right: 10%; animation: m2 18s infinite alternate ease-in-out; }
+  .b3 { width: 290px; height: 290px; background: var(--lava3); bottom: 8%; left: 36%; animation: m3 12s infinite alternate ease-in-out; }
+  @keyframes m1 { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(160px,220px) scale(1.25); } }
+  @keyframes m2 { 0% { transform: translate(0,0) scale(1.1); } 100% { transform: translate(-180px,-200px) scale(0.85); } }
+  @keyframes m3 { 0% { transform: translate(0,0) scale(0.9); } 100% { transform: translate(110px,-240px) scale(1.3); } }
+  #rain { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .glass { background: var(--glass); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid var(--border); box-shadow: 0 12px 38px rgba(0,0,0,0.32); }
+  header { position: sticky; top: 14px; z-index: 50; max-width: 960px; margin: 0 auto; border-radius: 18px; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 22px; font-weight: bold; color: var(--accent); text-decoration: none; }
+  .logo span { color: var(--text); }
+  .controls { display: flex; align-items: center; gap: 12px; }
+  .themes { display: flex; gap: 8px; background: var(--card); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.65); cursor: pointer; }
+  .btn-sm { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: bold; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 16px 80px; }
+  .hero { text-align: center; padding: 62px 24px; border-radius: 26px; margin-bottom: 70px; }
+  .pill { display: inline-block; background: rgba(16,185,129,0.18); color: #10b981; border: 1px solid rgba(16,185,129,0.35); padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-bottom: 18px; }
+  .hero h1 { font-size: 40px; margin-bottom: 16px; }
+  .hero p { color: var(--muted); font-size: 18px; max-width: 580px; margin: 0 auto 32px; line-height: 1.6; }
+  .btn-dl { background: var(--accent); color: #fff; font-size: 18px; font-weight: bold; padding: 16px 40px; border-radius: 14px; text-decoration: none; display: inline-block; box-shadow: 0 10px 28px var(--glow); }
+  .hint { margin-top: 32px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+  .block { margin-bottom: 75px; }
+  .title { text-align: center; font-size: 30px; margin-bottom: 12px; }
+  .sub { text-align: center; color: var(--muted); font-size: 16px; max-width: 560px; margin: 0 auto 34px; }
+  .mockup { max-width: 440px; margin: 0 auto; border-radius: 24px; padding: 26px; background: #0a0a0a; border: 1px solid #262626; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+  .m-card { background: #121212; border: 1px solid #242424; border-radius: 16px; padding: 20px; margin-bottom: 14px; text-align: center; }
+  .m-switch { width: 76px; height: 40px; background: #ffffff; border-radius: 24px; margin: 0 auto 12px; position: relative; }
+  .m-knob { width: 28px; height: 28px; background: #0a0a0a; border-radius: 50%; position: absolute; right: 6px; top: 6px; }
+  .m-row { display: flex; justify-content: space-between; align-items: center; background: #121212; border: 1px solid #242424; border-radius: 14px; padding: 14px 18px; margin-bottom: 12px; color: #fff; font-size: 14px; }
+  .m-badge { background: #1f1f1f; padding: 5px 12px; border-radius: 8px; color: #38bdf8; font-family: monospace; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+  .card { padding: 26px; border-radius: 22px; }
+  .card h3 { color: var(--accent); margin-bottom: 8px; font-size: 19px; }
+  .card p { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .up { transition: transform 0.5s, box-shadow 0.5s; }
+  .up.glow { transform: translateY(-6px); box-shadow: 0 16px 42px var(--glow); }
+  footer { text-align: center; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<svg style="position:fixed; width:0; height:0;">
+  <defs>
+    <filter id="goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="25" result="blur" />
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -10" result="goo" />
+      <feBlend in="SourceGraphic" in2="goo" />
+    </filter>
+  </defs>
+</svg>
+
+<div class="lava-bg" id="lava">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<canvas id="rain"></canvas>
+
+<header class="glass">
+  <a href="#" class="logo">Open<span>Port</span></a>
+  <div class="controls">
+    <div class="themes">
+      <div class="dot" style="background:#38bdf8" onclick="theme('default')"></div>
+      <div class="dot" style="background:#10b981" onclick="theme('emerald')"></div>
+      <div class="dot" style="background:#f43f5e" onclick="theme('sunset')"></div>
+      <div class="dot" style="background:#f8fafc" onclick="theme('frost')"></div>
+    </div>
+    <button class="btn-sm" id="rbtn" onclick="rainToggle()">Дождь: ВКЛ</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero glass">
+    <div class="pill">Автоматический проброс портов</div>
+    <h1>Все порты открываются сами</h1>
+    <p>Скачайте OpenPorts.exe и просто откройте. Программа сама поднимет все нужные туннели без настройки роутера и белого IP.</p>
+    <a href="https://github.com" class="btn-dl">Скачать OpenPorts.exe</a>
+    <div class="hint">Листайте вниз</div>
+  </div>
+
+  <div class="block">
+    <h2 class="title">Интерфейс приложения</h2>
+    <p class="sub">Одно нажатие — и ваш локальный порт получает публичный адрес в сети.</p>
+    <div class="mockup up">
+      <div class="m-card">
+        <div class="m-switch"><div class="m-knob"></div></div>
+        <div style="color:#fff; font-weight:bold; font-size:16px;">connected</div>
+        <div style="color:#666; font-size:12px; margin-top:4px;">00:14:28</div>
+      </div>
+      <div class="m-row">
+        <span>protocol</span>
+        <span class="m-badge">tcp + udp (both)</span>
+      </div>
+      <div class="m-row" style="margin-bottom:0;">
+        <span>public address</span>
+        <span class="m-badge">13.143.243.147:36449</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2 class="title">Как начать</h2>
+    <p class="sub">Всего три шага до готового подключения.</p>
+    <div class="grid">
+      <div class="card glass up">
+        <h3>1. Скачайте</h3>
+        <p>Загрузите OpenPorts.exe по кнопке выше. Установка не нужна.</p>
+      </div>
+      <div class="card glass up">
+        <h3>2. Запустите</h3>
+        <p>Откройте программу — все туннели запустятся автоматически.</p>
+      </div>
+      <div class="card glass up">
+        <h3>3. Подключайтесь</h3>
+        <p>Скопируйте публичный адрес из окна программы и пользуйтесь.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>OpenPort &copy; 2026</footer>
+</div>
+
+<script>
+  function theme(n) {
+    if (n === 'default') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', n);
+  }
+  var lava = document.getElementById('lava');
+  var ups = document.querySelectorAll('.up');
+  window.onscroll = function() {
+    var y = window.scrollY;
+    lava.style.transform = 'translateY(' + (-y * 0.25) + 'px)';
+    for (var i = 0; i < ups.length; i++) {
+      if (ups[i].getBoundingClientRect().top < window.innerHeight * 0.85) ups[i].classList.add('glow');
+    }
+  };
